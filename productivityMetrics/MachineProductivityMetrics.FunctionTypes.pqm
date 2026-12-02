@@ -1,4 +1,12 @@
 let
+    TimeZoneType = type nullable text meta [
+        Documentation.FieldCaption = "Time zone",
+        Documentation.FieldDescription = "Time zone in which daily, weekly and monthly periods start at midnight. "
+            & "Defaults to EU (Central European Time with daylight saving time). "
+            & "Supported: EU, CET, WET, UK, EET, US-Eastern, US-Central, US-Mountain, US-Pacific, UTC "
+            & "or a fixed offset without daylight saving time like UTC+05:30.",
+        Documentation.SampleValues = {"EU"}
+    ],
     MachineProductivityMetricsSingleMachineType = type function (
         start as datetimezone,
         end as datetimezone,
@@ -8,7 +16,8 @@ let
                 Documentation.Description = "Select a resolution.",
                 Documentation.AllowedValues = {"hourly", "daily", "weekly", "monthly"}
             ]
-        )
+        ),
+        optional timeZone as TimeZoneType
     ) as table,
     MachineProductivityMetricsType = type function (
         machines as table,
@@ -19,7 +28,8 @@ let
                 Documentation.Description = "Select a resolution.",
                 Documentation.AllowedValues = {"hourly", "daily", "weekly", "monthly"}
             ]
-        )
+        ),
+        optional timeZone as TimeZoneType
     ) as table
 in
     [

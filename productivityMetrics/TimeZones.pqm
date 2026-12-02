@@ -1,0 +1,100 @@
+let
+    hour = #duration(0, 1, 0, 0),
+    lastSundayOfMonth = (year as number, month as number) as date =>
+        let
+            lastDay = Date.EndOfMonth(#date(year, month, 1))
+        in
+            Date.AddDays(lastDay, - Date.DayOfWeek(lastDay, Day.Sunday)),
+    nthSundayOfMonth = (year as number, month as number, n as number) as date =>
+        let
+            firstDay = #date(year, month, 1),
+            firstSunday = Date.AddDays(firstDay, Number.Mod(7 - Date.DayOfWeek(firstDay, Day.Sunday), 7))
+        in
+            Date.AddDays(firstSunday, 7 * (n - 1)),
+    euRule = (year as number, standard as duration) as list =>
+        {lastSundayOfMonth(year, 3) & #time(1, 0, 0), lastSundayOfMonth(year, 10) & #time(1, 0, 0)},
+    usRule = (year as number, standard as duration) as list =>
+        {
+            (nthSundayOfMonth(year, 3, 2) & #time(2, 0, 0)) - standard,
+            (nthSundayOfMonth(year, 11, 1) & #time(2, 0, 0)) - standard - hour
+        },
+    zone = (standardHours as number, dst as nullable function) as record =>
+        [standard = #duration(0, standardHours, 0, 0), dst = dst],
+   namedZones = [
+        EU = zone(1, euRule),
+        CET = zone(1, euRule),
+        WET = zone(0, euRule),
+        UK = zone(0, euRule),
+        EET = zone(2, euRule),
+        #"US-EASTERN" = zone(-5, usRule),
+        #"US-CENTRAL" = zone(-6, usRule),
+        #"US-MOUNTAIN" = zone(-7, usRule),
+        #"US-PACIFIC" = zone(-8, usRule),
+        UTC = zone(0, null)
+    ],
+    DefaultTimeZone = "EU",
+    parseFixedOffset = (name as text) as nullable record =>
+        let
+            rest = if Text.StartsWith(name, "UTC") then Text.Range(name, 3) else name,
+            sign = if Text.StartsWith(rest, "+") then 1 else if Text.StartsWith(rest, "-") then -1 else null,
+            parts = if sign = null then {} else Text.Split(Text.Range(rest, 1), ":"),
+            hours = try Number.FromText(parts{0}) otherwise null,
+            minutes = if List.Count(parts) > 1 then (try Number.FromText(parts{1}) otherwise null) else 0
+        in
+            if sign = null or hours = null or minutes = null or List.Count(parts) > 2 then
+                null
+            else if hours > 14 or minutes >= 60 or Number.Mod(minutes, 10) <> 0 then
+                error
+                    "Unsupported time zone offset '"
+                        & name
+                        & "'. Hours must be at most 14 and minutes a multiple of 10."
+            else
+                [standard = sign * #duration(0, hours, minutes, 0), dst = null],
+    Resolve = (name as nullable text) as record =>
+        let
+            key = Text.Upper(Text.Trim(if name = null or Text.Trim(name) = "" then DefaultTimeZone else name)),
+            named = Record.FieldOrDefault(namedZones, key, null),
+            resolved = if named <> null then named else parseFixedOffset(key)
+        in
+            if resolved <> null then
+                resolved
+            else
+                error
+                    "Unknown time zone '"
+                        & name
+                        & "'. Use one of "
+                        & Text.Combine(Record.FieldNames(namedZones), ", ")
+                        & " or a fixed offset like 'UTC+05:30'.",
+    OffsetAtUtc = (zone as record, utc as datetime) as duration =>
+        if zone[dst] = null then
+            zone[standard]
+        else
+            let
+                bounds = zone[dst](Date.Year(utc), zone[standard])
+            in
+                if utc >= bounds{0} and utc < bounds{1} then zone[standard] + hour else zone[standard],
+    UtcToZoned = (zone as record, utc as datetime) as datetimezone =>
+        let
+            offset = OffsetAtUtc(zone, utc)
+        in
+            DateTime.AddZone(utc + offset, Duration.Hours(offset), Duration.Minutes(offset)),
+    LocalToZoned = (zone as record, local as datetime) as datetimezone =>
+        let
+            candidates = if zone[dst] = null then {zone[standard]} else {zone[standard] + hour, zone[standard]},
+            valid = List.Select(candidates, (offset) => OffsetAtUtc(zone, local - offset) = offset),
+            utc = if List.IsEmpty(valid) then local - zone[standard] else local - valid{0}
+        in
+            UtcToZoned(zone, utc),
+    ToUtc = (dt as datetimezone) as datetime => DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(dt, 0)),
+    ToLocal = (zone as record, dt as datetimezone) as datetime =>
+        DateTimeZone.RemoveZone(UtcToZoned(zone, ToUtc(dt)))
+in
+    [
+        DefaultTimeZone = DefaultTimeZone,
+        TimeZoneNames = Record.FieldNames(namedZones),
+        Resolve = Resolve,
+        UtcToZoned = UtcToZoned,
+        LocalToZoned = LocalToZoned,
+        ToUtc = ToUtc,
+        ToLocal = ToLocal
+    ]

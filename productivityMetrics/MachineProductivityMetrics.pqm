@@ -17,18 +17,24 @@ let
     PaginatedPostRequest = loadModule("ApiClient.pqm")[PaginatedPostRequest],
     TransformProductivityMetrics = loadModule("ProductivityMetrics.Transform.pqm")[TransformProductivityMetrics],
     FunctionType = loadModule("MachineProductivityMetrics.FunctionTypes.pqm")[MachineProductivityMetricsType],
-    MachineProductivityMetrics = (machines as table, start as datetimezone, end as datetimezone, resolution as text) as table =>
+    MachineProductivityMetrics = (
+        machines as table,
+        start as datetimezone,
+        end as datetimezone,
+        resolution as text,
+        optional timeZone as nullable text
+    ) as table =>
         let
             machineUuids = Table.Column(machines, "uuid"),
             dateTimeRanges =
                 if resolution = "hourly" then
-                    DateTimeRanges[ToHourlyDateTimeRanges](start, end, resolution)
+                    DateTimeRanges[ToHourlyDateTimeRanges](start, end, resolution, timeZone)
                 else if resolution = "daily" then
-                    DateTimeRanges[ToDailyDateTimeRanges](start, end)
+                    DateTimeRanges[ToDailyDateTimeRanges](start, end, timeZone)
                 else if resolution = "weekly" then
-                    DateTimeRanges[ToWeeklyDateTimeRanges](start, end)
+                    DateTimeRanges[ToWeeklyDateTimeRanges](start, end, timeZone)
                 else if resolution = "monthly" then
-                    DateTimeRanges[ToMonthlyDateTimeRanges](start, end)
+                    DateTimeRanges[ToMonthlyDateTimeRanges](start, end, timeZone)
                 else
                     error "Invalid resolution. Please choose 'hourly', 'daily', 'weekly', or 'monthly'.",
             _ = Diagnostics.Trace(TraceLevel.Error, "Generated Date Ranges:", Text.From(dateTimeRanges)),
