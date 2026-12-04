@@ -29,8 +29,13 @@ let
                 "productivity_metrics",
                 (row) =>
                     let
-                        func = (start as datetimezone, end as datetimezone, resolution as text) =>
-                            MachineProductivityMetrics(Table.FromRecords({row}), start, end, resolution)
+                        func = (
+                            start as datetimezone,
+                            end as datetimezone,
+                            resolution as text,
+                            optional timeZone as nullable text
+                        ) =>
+                            MachineProductivityMetrics(Table.FromRecords({row}), start, end, resolution, timeZone)
                     in
                         Value.ReplaceType(func, FunctionTypeSingleMachine)
             )

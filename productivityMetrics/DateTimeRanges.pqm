@@ -1,132 +1,82 @@
 let
+    loadModule = (fileName as text) =>
+        let
+            binary = Extension.Contents(fileName), asText = Text.FromBinary(binary)
+        in
+            try
+                Expression.Evaluate(asText, #shared) catch (e) =>
+                    error
+                        [
+                            Reason = "Extension.LoadModule Failure",
+                            Message.Format = "Loading '#{0}' failed - '#{1}': '#{2}'",
+                            Message.Parameters = {fileName, e[Reason], e[Message]},
+                            Detail = [File = fileName, Error = e]
+                        ],
+    TimeZones = loadModule("TimeZones.pqm"),
     ToIso8601 = (dt as datetimezone) as text => DateTimeZone.ToText(dt, [Format = "O", Culture = "en-US"]),
-    ToHourlyDateTimeRanges = (start as datetimezone, end as datetimezone, resolution as text) as list =>
+    hour = #duration(0, 1, 0, 0),
+    ToRangeRecords = (pairs as list) as list =>
+        List.Transform(
+            List.Select(pairs, (pair) => TimeZones[ToUtc](pair{1}) > TimeZones[ToUtc](pair{0})),
+            (pair) => [start = ToIso8601(pair{0}), end = ToIso8601(pair{1})]
+        ),
+    LocalPeriods = (zone as record, firstLocal as datetime, localEnd as datetime, next as function) as list =>
         let
-            roundToHour = (dt as datetimezone) =>
-                #datetimezone(
-                    Date.Year(dt),
-                    Date.Month(dt),
-                    Date.Day(dt),
-                    Time.Hour(dt),
-                    0,
-                    0,
-                    DateTimeZone.ZoneHours(dt),
-                    DateTimeZone.ZoneMinutes(dt)
-                ),
-            durationOneHour = #duration(0, 1, 0, 0),
-            addOneHour = (dt as datetimezone) => DateTimeZone.From(dt + durationOneHour),
-            roundedStart = roundToHour(start),
-            hourStarts = List.Generate(() => roundedStart, each _ <= end, each addOneHour(_)),
-            ranges = List.Transform(
-                hourStarts, (hourStart) => [
-                    start = ToIso8601(hourStart),
-                    end = ToIso8601(addOneHour(hourStart))
-                ]
-            )
+            periodStarts = List.Generate(() => firstLocal, each _ <= localEnd, next)
         in
-            ranges,
-    ToDailyDateTimeRanges = (start as datetimezone, end as datetimezone) as list =>
-        let
-            roundToDay = (dt as datetimezone) =>
-                #datetimezone(
-                    Date.Year(dt),
-                    Date.Month(dt),
-                    Date.Day(dt),
-                    0,
-                    0,
-                    0,
-                    DateTimeZone.ZoneHours(dt),
-                    DateTimeZone.ZoneMinutes(dt)
-                ),
-            addDay = (dt as datetimezone) => DateTimeZone.From(Date.AddDays(dt, 1)),
-            dayStarts = List.Generate(() => roundToDay(start), each Date.From(_) <= Date.From(end), each addDay(_)),
-            ranges = List.Transform(
-                dayStarts, (dayStart) => [
-                    start = ToIso8601(dayStart),
-                    end = ToIso8601(addDay(dayStart))
-                ]
-            )
-        in
-            ranges,
-    ToWeeklyDateTimeRanges = (start as datetimezone, end as datetimezone) as list =>
-        let
-            roundToWeekStart = (dt as datetimezone) =>
-                let
-                    dayOfWeek = Date.DayOfWeek(Date.From(dt), Day.Monday) + 1,
-                    mondayOfWeek = Date.AddDays(Date.From(dt), - (dayOfWeek - 1))
-                in
-                    #datetimezone(
-                        Date.Year(mondayOfWeek),
-                        Date.Month(mondayOfWeek),
-                        Date.Day(mondayOfWeek),
-                        0,
-                        0,
-                        0,
-                        DateTimeZone.ZoneHours(dt),
-                        DateTimeZone.ZoneMinutes(dt)
-                    ),
-            endOfWeek = (dt as datetimezone) =>
-                let
-                    nextMonday = roundToWeekStart(dt) + #duration(7, 0, 0, 0)
-                in
-                    #datetimezone(
-                        Date.Year(nextMonday),
-                        Date.Month(nextMonday),
-                        Date.Day(nextMonday),
-                        0,
-                        0,
-                        0,
-                        DateTimeZone.ZoneHours(dt),
-                        DateTimeZone.ZoneMinutes(dt)
-                    ),
-            weekStarts = List.Generate(
-                () => roundToWeekStart(start), each _ <= end, each DateTimeZone.From(Date.AddDays(_, 7))
+            List.Transform(
+                periodStarts,
+                (periodStart) => {
+                    TimeZones[LocalToZoned](zone, periodStart),
+                    TimeZones[LocalToZoned](zone, next(periodStart))
+                }
             ),
-            ranges = List.Transform(
-                weekStarts, (weekStart) => [
-                    start = ToIso8601(weekStart),
-                    end = ToIso8601(endOfWeek(weekStart))
-                ]
-            )
-        in
-            ranges,
-    ToMonthlyDateTimeRanges = (start as datetimezone, end as datetimezone) as list =>
+    ToHourlyDateTimeRanges = (
+        start as datetimezone, end as datetimezone, resolution as text, optional timeZone as nullable text
+    ) as list =>
         let
-            roundToMonthStart = (dt as datetimezone) =>
-                #datetimezone(
-                    Date.Year(dt), Date.Month(dt), 1, 0, 0, 0, DateTimeZone.ZoneHours(dt), DateTimeZone.ZoneMinutes(
-                        dt
-                    )
-                ),
-            startOfNextMonth = (dt as datetimezone) =>
-                let
-                    nextMonth = Date.AddMonths(Date.From(dt), 1)
-                in
-                    #datetimezone(
-                        Date.Year(nextMonth),
-                        Date.Month(nextMonth),
-                        1,
-                        0,
-                        0,
-                        0,
-                        DateTimeZone.ZoneHours(dt),
-                        DateTimeZone.ZoneMinutes(dt)
-                    ),
-            monthStarts = List.Generate(
-                () => roundToMonthStart(start), each _ <= end, each DateTimeZone.From(Date.AddMonths(_, 1))
-            ),
-            ranges = List.Transform(
-                monthStarts,
-                (monthStart) =>
-                    [
-                        start = ToIso8601(monthStart),
-                        end = ToIso8601(
-                            if end <= startOfNextMonth(monthStart) then end else startOfNextMonth(monthStart)
-                        )
-                    ]
+            zone = TimeZones[Resolve](timeZone),
+            localStart = TimeZones[ToLocal](zone, start),
+            firstLocal = Date.From(localStart) & #time(Time.Hour(localStart), 0, 0),
+            firstUtc = TimeZones[ToUtc](TimeZones[LocalToZoned](zone, firstLocal)),
+            endUtc = TimeZones[ToUtc](end),
+            hourStarts = List.Generate(() => firstUtc, each _ <= endUtc, each _ + hour),
+            pairs = List.Transform(
+                hourStarts,
+                (hourStart) => {TimeZones[UtcToZoned](zone, hourStart), TimeZones[UtcToZoned](zone, hourStart + hour)}
             )
         in
-            ranges
+            ToRangeRecords(pairs),
+    ToDailyDateTimeRanges = (start as datetimezone, end as datetimezone, optional timeZone as nullable text) as list =>
+        let
+            zone = TimeZones[Resolve](timeZone),
+            firstLocal = DateTime.From(Date.From(TimeZones[ToLocal](zone, start))),
+            pairs = LocalPeriods(zone, firstLocal, TimeZones[ToLocal](zone, end), each Date.AddDays(_, 1))
+        in
+            ToRangeRecords(pairs),
+    ToWeeklyDateTimeRanges = (start as datetimezone, end as datetimezone, optional timeZone as nullable text) as list =>
+        let
+            zone = TimeZones[Resolve](timeZone),
+            firstLocal = DateTime.From(Date.StartOfWeek(Date.From(TimeZones[ToLocal](zone, start)), Day.Monday)),
+            pairs = LocalPeriods(zone, firstLocal, TimeZones[ToLocal](zone, end), each Date.AddDays(_, 7))
+        in
+            ToRangeRecords(pairs),
+    ToMonthlyDateTimeRanges = (start as datetimezone, end as datetimezone, optional timeZone as nullable text) as list =>
+        let
+            zone = TimeZones[Resolve](timeZone),
+            firstLocal = DateTime.From(Date.StartOfMonth(Date.From(TimeZones[ToLocal](zone, start)))),
+            endUtc = TimeZones[ToUtc](end),
+            pairs = LocalPeriods(zone, firstLocal, TimeZones[ToLocal](zone, end), each Date.AddMonths(_, 1)),
+            clampedPairs = List.Transform(
+                pairs,
+                (pair) =>
+                    if endUtc <= TimeZones[ToUtc](pair{1}) then
+                        {pair{0}, TimeZones[UtcToZoned](zone, endUtc)}
+                    else
+                        pair
+            )
+        in
+            ToRangeRecords(clampedPairs)
 in
     [
         ToHourlyDateTimeRanges = ToHourlyDateTimeRanges,
