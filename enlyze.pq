@@ -22,6 +22,7 @@ PaginatedPostRequest = loadModule("ApiClient.pqm")[PaginatedPostRequest];
 
 TransformProductivityMetrics = loadModule("ProductivityMetrics.Transform.pqm")[TransformProductivityMetrics];
 TransformProductionRuns = loadModule("ProductionRuns.Transform.pqm")[TransformProductionRuns];
+TransformProductionRunAttributes = loadModule("ProductionRuns.Transform.pqm")[TransformProductionRunAttributes];
 TransformSites = loadModule("Sites.Transform.pqm")[TransformSites];
 TransformMachines = loadModule("Machines.Transform.pqm")[TransformMachines];
 TransformProducts = loadModule("Products.Transform.pqm")[TransformProducts];
@@ -35,6 +36,7 @@ TimeseriesData = loadModule("TimeseriesData.pqm");
 [DataSource.Kind = "enlyze", Publish = "enlyze.Publish"]
 shared enlyze.Contents = () =>
     let
+        productionRuns = FetchPaginated("/production-runs", null, [state = {"planned", "running", "finished"}]),
         NavTable = Table.ToNavigationTable(
             #table(
                 {"Name", "Key", "Data", "ItemKind", "ItemName", "IsLeaf"},
@@ -50,7 +52,15 @@ shared enlyze.Contents = () =>
                     {
                         "Production Runs",
                         "productionRuns",
-                        TransformProductionRuns(FetchPaginated("/production-runs", null)),
+                        TransformProductionRuns(productionRuns),
+                        "Table",
+                        "Table",
+                        true
+                    },
+                    {
+                        "Production Run Attributes",
+                        "productionRunAttributes",
+                        TransformProductionRunAttributes(productionRuns),
                         "Table",
                         "Table",
                         true

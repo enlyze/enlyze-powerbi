@@ -18,8 +18,9 @@ let
         let
             productsTable = Table.FromList(products, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
             namedTable = Value.ReplaceMetadata(productsTable, Value.Metadata(productsTable) & [Name = "Products"]),
-            expandedTable = Table.ExpandRecordColumn(namedTable, "Column1", {"uuid", "external_id", "name"})
+            expandedTable = Table.ExpandRecordColumn(namedTable, "Column1", {"uuid", "external_id", "name", "managed_by"}),
+            expandedManagedBy = Table.ExpandRecordColumn(expandedTable, "managed_by", {"type"}, {"managed_by"})
         in
-            Table.ChangeType(expandedTable, TableSchema)
+            Table.ChangeType(expandedManagedBy, TableSchema)
 in
     [TransformProducts = TransformProducts]

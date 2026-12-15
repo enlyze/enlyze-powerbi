@@ -20,7 +20,21 @@ let
             downtimesTable = Table.FromList(downtimes, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
             namedTable = Value.ReplaceMetadata(downtimesTable, Value.Metadata(downtimesTable) & [Name = "Downtimes"]),
             expandedTable = Table.ExpandRecordColumn(
-                namedTable, "Column1", {"uuid", "machine", "comment", "type", "updated", "reason", "start", "end"}
+                namedTable,
+                "Column1",
+                {
+                    "uuid",
+                    "machine",
+                    "comment",
+                    "type",
+                    "updated",
+                    "last_modified",
+                    "reason",
+                    "start",
+                    "end",
+                    "sliced",
+                    "sliced_from"
+                }
             ),
             expandedUpdated = Table.ExpandRecordColumn(
                 expandedTable,
@@ -28,11 +42,24 @@ let
                 {"first_name", "last_name", "timestamp"},
                 {"updated_first_name", "updated_last_name", "updated_timestamp"}
             ),
-            expandedReason = Table.ExpandRecordColumn(
+            expandedLastModified = Table.ExpandRecordColumn(
                 expandedUpdated,
+                "last_modified",
+                {"type", "first_name", "last_name", "name", "via_api_key", "modified_at"},
+                {
+                    "last_modified_type",
+                    "last_modified_first_name",
+                    "last_modified_last_name",
+                    "last_modified_api_key_name",
+                    "last_modified_via_api_key",
+                    "last_modified_at"
+                }
+            ),
+            expandedReason = Table.ExpandRecordColumn(
+                expandedLastModified,
                 "reason",
-                {"uuid", "name", "category"},
-                {"reason_uuid", "reason_name", "reason_category"}
+                {"uuid", "name", "category", "group", "state", "catalog"},
+                {"reason_uuid", "reason_name", "reason_category", "reason_group", "reason_state", "reason_catalog"}
             )
         in
             Table.ChangeType(expandedReason, TableSchema)
