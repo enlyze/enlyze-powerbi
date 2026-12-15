@@ -29,6 +29,10 @@ TransformProducts = loadModule("Products.Transform.pqm")[TransformProducts];
 TransformDowntimes = loadModule("Downtimes.Transform.pqm")[TransformDowntimes];
 TransformTimeseriesData = loadModule("TimeseriesData.Transform.pqm")[TransformTimeseriesData];
 TransformVariables = loadModule("Variables.Transform.pqm")[TransformVariables];
+TransformDowntimeReasons = loadModule("DowntimeReasons.Transform.pqm")[TransformDowntimeReasons];
+TransformDowntimeCatalogs = loadModule("DowntimeCatalogs.Transform.pqm")[TransformDowntimeCatalogs];
+TransformSparks = loadModule("Sparks.Transform.pqm")[TransformSparks];
+TransformDataSources = loadModule("DataSources.Transform.pqm")[TransformDataSources];
 
 MachineProductivityMetrics = loadModule("MachineProductivityMetrics.pqm");
 TimeseriesData = loadModule("TimeseriesData.pqm");
@@ -94,6 +98,31 @@ shared enlyze.Contents = () =>
                         "Variables",
                         "variables",
                         TransformVariables(FetchPaginated("/variables", null)),
+                        "Table",
+                        "Table",
+                        true
+                    },
+                    {
+                        "Downtime Reasons",
+                        "downtimeReasons",
+                        TransformDowntimeReasons(FetchPaginated("/downtime-reasons", null)),
+                        "Table",
+                        "Table",
+                        true
+                    },
+                    {
+                        "Downtime Catalogs",
+                        "downtimeCatalogs",
+                        TransformDowntimeCatalogs(FetchPaginated("/downtime-catalogs", null)),
+                        "Table",
+                        "Table",
+                        true
+                    },
+                    {"SPARKs", "sparks", TransformSparks(FetchPaginated("/sparks", null)), "Table", "Table", true},
+                    {
+                        "Data Sources",
+                        "dataSources",
+                        TransformDataSources(FetchPaginated("/data-sources", null)),
                         "Table",
                         "Table",
                         true

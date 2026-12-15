@@ -10,9 +10,10 @@ The ENLYZE Power BI Integration currently supports querying the following resour
 - Machines
 - Production Runs (planned, running and finished) and their attributes
 - Products
-- Downtimes
+- Downtimes, downtime reasons and downtime catalogs
 - Productivity Metrics for machines
 - Variables and their timeseries
+- SPARKs and their data sources
 
 ## Installation
 

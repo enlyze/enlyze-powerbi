@@ -1,0 +1,64 @@
+let
+    loadModule = (fileName as text) =>
+        let
+            binary = Extension.Contents(fileName), asText = Text.FromBinary(binary)
+        in
+            try
+                Expression.Evaluate(asText, #shared) catch (e) =>
+                    error
+                        [
+                            Reason = "Extension.LoadModule Failure",
+                            Message.Format = "Loading '#{0}' failed - '#{1}': '#{2}'",
+                            Message.Parameters = {fileName, e[Reason], e[Message]},
+                            Detail = [File = fileName, Error = e]
+                        ],
+    TableSchema = loadModule("DataSources.TableSchema.pqm"),
+    Table.ChangeType = loadModule("Table.ChangeType.pqm"),
+    TransformDataSources = (dataSources as list) as table =>
+        let
+            dataSourcesTable = Table.FromList(dataSources, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
+            namedTable = Value.ReplaceMetadata(
+                dataSourcesTable, Value.Metadata(dataSourcesTable) & [Name = "Data Sources"]
+            ),
+            expandedTable = Table.ExpandRecordColumn(
+                namedTable,
+                "Column1",
+                {
+                    "uuid",
+                    "name",
+                    "type",
+                    "machine",
+                    "spark",
+                    "manufacturer",
+                    "device_model",
+                    "note",
+                    "readout_interval",
+                    "readout_limit",
+                    "readout_status",
+                    "last_readout_at",
+                    "capabilities",
+                    "details"
+                }
+            ),
+            readoutState = (row) => row[readout_status][state],
+            withReadoutState = Table.AddColumn(expandedTable, "readout_state", each readoutState(_)[type]),
+            withReadoutErrorReason = Table.AddColumn(
+                withReadoutState,
+                "readout_error_reason",
+                each Record.FieldOrDefault(Record.FieldOrDefault(readoutState(_), "reason", []), "type")
+            ),
+            withReadoutErrorAt = Table.AddColumn(
+                withReadoutErrorReason, "readout_error_at", each Record.FieldOrDefault(readoutState(_), "error_at")
+            ),
+            withConfiguredVariables = Table.AddColumn(
+                withReadoutErrorAt, "configured_variables", each [readout_status][configured_variables]
+            ),
+            expandedCapabilities = Table.ExpandRecordColumn(
+                withConfiguredVariables, "capabilities", {"variable_discovery"}, {"supports_variable_discovery"}
+            ),
+            // only host and port: some protocol details carry credentials
+            expandedDetails = Table.ExpandRecordColumn(expandedCapabilities, "details", {"host", "port"})
+        in
+            Table.ChangeType(expandedDetails, TableSchema)
+in
+    [TransformDataSources = TransformDataSources]
