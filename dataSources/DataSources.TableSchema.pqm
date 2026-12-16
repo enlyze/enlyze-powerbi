@@ -1,0 +1,23 @@
+let
+    DataSourcesTableSchema = type table [
+        uuid = text,
+        name = text,
+        #"type" = text,
+        machine = text,
+        spark = text,
+        manufacturer = nullable text,
+        device_model = nullable text,
+        note = nullable text,
+        readout_interval = number,
+        readout_limit = nullable number,
+        readout_state = text,
+        readout_error_reason = nullable text,
+        readout_error_at = nullable datetimezone,
+        configured_variables = number,
+        last_readout_at = nullable datetimezone,
+        supports_variable_discovery = logical,
+        host = nullable text,
+        port = nullable number
+    ]
+in
+    DataSourcesTableSchema

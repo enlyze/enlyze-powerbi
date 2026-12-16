@@ -1,0 +1,4 @@
+let
+    DowntimeCatalogsTableSchema = type table [uuid = text, name = text, description = nullable text, state = text]
+in
+    DowntimeCatalogsTableSchema

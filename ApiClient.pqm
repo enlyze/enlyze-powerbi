@@ -19,10 +19,14 @@ let
             fieldNames = Record.FieldNames(combinedQueryParams),
             nullValueFields = List.Select(fieldNames, each Record.Field(combinedQueryParams, _) = null),
             queryParamsNonNull = Record.RemoveFields(combinedQueryParams, nullValueFields),
-            queryString = Uri.BuildQueryString(queryParamsNonNull),
-            apiUrlWithQueryParams = if Text.Length(queryString) > 0 then apiUrl & "?" & queryString else apiUrl,
+            // Web.Contents' Query turns a list value into a repeated parameter, which Uri.BuildQueryString does not
             response = Web.Contents(
-                apiUrlWithQueryParams, [Headers = headers, ManualStatusHandling = {400, 401, 403, 404, 422, 500, 503}]
+                apiUrl,
+                [
+                    Headers = headers,
+                    Query = queryParamsNonNull,
+                    ManualStatusHandling = {400, 401, 403, 404, 422, 500, 503}
+                ]
             ),
             statusCode = Value.Metadata(response)[Response.Status],
             parsedResponse =

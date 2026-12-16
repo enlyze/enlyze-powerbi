@@ -2,15 +2,26 @@ let
     DowntimesTableSchema = type table [
         uuid = text,
         machine = text,
+        comment = nullable text,
         #"type" = text,
         start = datetimezone,
         end = nullable datetimezone,
         updated_first_name = nullable text,
         updated_last_name = nullable text,
         updated_timestamp = nullable datetimezone,
+        last_modified_type = nullable text,
+        last_modified_first_name = nullable text,
+        last_modified_last_name = nullable text,
+        last_modified_api_key_name = nullable text,
+        last_modified_via_api_key = nullable logical,
+        last_modified_at = nullable datetimezone,
         reason_uuid = nullable text,
         reason_name = nullable text,
-        reason_category = nullable text
+        reason_category = nullable text,
+        reason_group = nullable text,
+        reason_state = nullable text,
+        reason_catalog = nullable text,
+        sliced_from = nullable text
     ]
 in
     DowntimesTableSchema

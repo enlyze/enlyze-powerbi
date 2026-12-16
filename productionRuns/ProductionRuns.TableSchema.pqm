@@ -4,8 +4,12 @@ let
         machine = text,
         production_order = text,
         product = text,
-        start = datetimezone,
+        state = text,
+        start = nullable datetimezone,
         end = nullable datetimezone,
+        planned_start = nullable datetimezone,
+        planned_end = nullable datetimezone,
+        managed_by = text,
         average_throughput = nullable number,
         availability_score = nullable number,
         availability_time_loss = nullable number,
@@ -21,6 +25,12 @@ let
         quantity_yield_unit = nullable text,
         quantity_total_value = nullable number,
         quantity_total_unit = nullable text,
+        quantity_scrap_booked_value = nullable number,
+        quantity_scrap_booked_unit = nullable text,
+        quantity_yield_booked_value = nullable number,
+        quantity_yield_booked_unit = nullable text,
+        quantity_total_booked_value = nullable number,
+        quantity_total_booked_unit = nullable text,
         data_coverage = nullable number,
         overlap_percentage = nullable number,
         overlap_time = nullable number,
@@ -29,5 +39,9 @@ let
         max_run_speed_start = nullable datetimezone,
         max_run_speed_end = nullable datetimezone
     ]
+    ProductionRunAttributesTableSchema = type table [production_run = text, key = text, value = nullable text]
 in
-    ProductionRunsTableSchema
+    [
+        ProductionRunsTableSchema = ProductionRunsTableSchema,
+        ProductionRunAttributesTableSchema = ProductionRunAttributesTableSchema
+    ]

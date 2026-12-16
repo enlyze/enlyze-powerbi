@@ -1,0 +1,12 @@
+let
+    SparksTableSchema = type table [
+        uuid = text,
+        name = text,
+        site = text,
+        created_at = datetimezone,
+        last_seen_at = nullable datetimezone,
+        status = text,
+        network_interfaces = text
+    ]
+in
+    SparksTableSchema

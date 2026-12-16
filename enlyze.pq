@@ -22,12 +22,17 @@ PaginatedPostRequest = loadModule("ApiClient.pqm")[PaginatedPostRequest];
 
 TransformProductivityMetrics = loadModule("ProductivityMetrics.Transform.pqm")[TransformProductivityMetrics];
 TransformProductionRuns = loadModule("ProductionRuns.Transform.pqm")[TransformProductionRuns];
+TransformProductionRunAttributes = loadModule("ProductionRuns.Transform.pqm")[TransformProductionRunAttributes];
 TransformSites = loadModule("Sites.Transform.pqm")[TransformSites];
 TransformMachines = loadModule("Machines.Transform.pqm")[TransformMachines];
 TransformProducts = loadModule("Products.Transform.pqm")[TransformProducts];
 TransformDowntimes = loadModule("Downtimes.Transform.pqm")[TransformDowntimes];
 TransformTimeseriesData = loadModule("TimeseriesData.Transform.pqm")[TransformTimeseriesData];
 TransformVariables = loadModule("Variables.Transform.pqm")[TransformVariables];
+TransformDowntimeReasons = loadModule("DowntimeReasons.Transform.pqm")[TransformDowntimeReasons];
+TransformDowntimeCatalogs = loadModule("DowntimeCatalogs.Transform.pqm")[TransformDowntimeCatalogs];
+TransformSparks = loadModule("Sparks.Transform.pqm")[TransformSparks];
+TransformDataSources = loadModule("DataSources.Transform.pqm")[TransformDataSources];
 
 MachineProductivityMetrics = loadModule("MachineProductivityMetrics.pqm");
 TimeseriesData = loadModule("TimeseriesData.pqm");
@@ -35,6 +40,7 @@ TimeseriesData = loadModule("TimeseriesData.pqm");
 [DataSource.Kind = "enlyze", Publish = "enlyze.Publish"]
 shared enlyze.Contents = () =>
     let
+        productionRuns = FetchPaginated("/production-runs", null, [state = {"planned", "running", "finished"}]),
         NavTable = Table.ToNavigationTable(
             #table(
                 {"Name", "Key", "Data", "ItemKind", "ItemName", "IsLeaf"},
@@ -50,7 +56,15 @@ shared enlyze.Contents = () =>
                     {
                         "Production Runs",
                         "productionRuns",
-                        TransformProductionRuns(FetchPaginated("/production-runs", null)),
+                        TransformProductionRuns(productionRuns),
+                        "Table",
+                        "Table",
+                        true
+                    },
+                    {
+                        "Production Run Attributes",
+                        "productionRunAttributes",
+                        TransformProductionRunAttributes(productionRuns),
                         "Table",
                         "Table",
                         true
@@ -84,6 +98,31 @@ shared enlyze.Contents = () =>
                         "Variables",
                         "variables",
                         TransformVariables(FetchPaginated("/variables", null)),
+                        "Table",
+                        "Table",
+                        true
+                    },
+                    {
+                        "Downtime Reasons",
+                        "downtimeReasons",
+                        TransformDowntimeReasons(FetchPaginated("/downtime-reasons", null)),
+                        "Table",
+                        "Table",
+                        true
+                    },
+                    {
+                        "Downtime Catalogs",
+                        "downtimeCatalogs",
+                        TransformDowntimeCatalogs(FetchPaginated("/downtime-catalogs", null)),
+                        "Table",
+                        "Table",
+                        true
+                    },
+                    {"SPARKs", "sparks", TransformSparks(FetchPaginated("/sparks", null)), "Table", "Table", true},
+                    {
+                        "Data Sources",
+                        "dataSources",
+                        TransformDataSources(FetchPaginated("/data-sources", null)),
                         "Table",
                         "Table",
                         true

@@ -18,7 +18,7 @@ let
         let
             sitesTable = Table.FromList(sites, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
             namedTable = Value.ReplaceMetadata(sitesTable, Value.Metadata(sitesTable) & [Name = "Sites"]),
-            expandedTable = Table.ExpandRecordColumn(namedTable, "Column1", {"uuid", "name", "address"})
+            expandedTable = Table.ExpandRecordColumn(namedTable, "Column1", {"uuid", "name"})
         in
             Table.ChangeType(expandedTable, TableSchema)
 in

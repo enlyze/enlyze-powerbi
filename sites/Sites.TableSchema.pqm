@@ -1,1 +1,1 @@
-let SitesTableSchema = type table [uuid = text, name = text, address = text] in SitesTableSchema
+let SitesTableSchema = type table [uuid = text, name = text] in SitesTableSchema
