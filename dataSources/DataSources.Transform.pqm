@@ -35,7 +35,6 @@ let
                     "readout_interval",
                     "readout_limit",
                     "readout_status",
-                    "last_readout_at",
                     "capabilities",
                     "details"
                 }
@@ -53,10 +52,13 @@ let
             withConfiguredVariables = Table.AddColumn(
                 withReadoutErrorAt, "configured_variables", each [readout_status][configured_variables]
             ),
-            expandedCapabilities = Table.ExpandRecordColumn(
-                withConfiguredVariables, "capabilities", {"variable_discovery"}, {"supports_variable_discovery"}
+            withLastReadoutAt = Table.AddColumn(
+                withConfiguredVariables, "last_readout_at", each [readout_status][last_readout_at]
             ),
-            // only host and port: some protocol details carry credentials
+            expandedCapabilities = Table.ExpandRecordColumn(
+                withLastReadoutAt, "capabilities", {"variable_discovery"}, {"supports_variable_discovery"}
+            ),
+            // only host and port: the remaining detail fields are protocol-specific
             expandedDetails = Table.ExpandRecordColumn(expandedCapabilities, "details", {"host", "port"})
         in
             Table.ChangeType(expandedDetails, TableSchema)

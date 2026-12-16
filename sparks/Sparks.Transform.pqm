@@ -19,11 +19,12 @@ let
             sparksTable = Table.FromList(sparks, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
             namedTable = Value.ReplaceMetadata(sparksTable, Value.Metadata(sparksTable) & [Name = "SPARKs"]),
             expandedTable = Table.ExpandRecordColumn(
-                namedTable, "Column1", {"uuid", "name", "site", "created_at", "last_seen_at", "status", "network_interfaces"}
+                namedTable, "Column1", {"uuid", "name", "site", "created_at", "status", "network_interfaces"}
             ),
+            withLastSeenAt = Table.AddColumn(expandedTable, "last_seen_at", each [status][last_seen_at]),
             // nested interfaces and their addresses, kept as JSON text instead of a second table
             transformedColumns = Table.TransformColumns(
-                expandedTable,
+                withLastSeenAt,
                 {
                     {"status", each _[state][type]},
                     {"network_interfaces", each Text.FromBinary(Json.FromValue(_))}

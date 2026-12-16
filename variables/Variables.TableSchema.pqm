@@ -12,7 +12,6 @@ let
         origin_identifier = nullable text,
         origin_name = nullable text,
         origin_comment = nullable text,
-        capturing_state = nullable text,
         dependencies = nullable text,
         description = nullable text,
         #"timeseries_data" = any

@@ -15,6 +15,8 @@ The ENLYZE Power BI Integration currently supports querying the following resour
 - Variables and their timeseries
 - SPARKs and their data sources
 
+Production Runs includes planned runs. They have no `start` and no quantities yet, so filter on `state` if a report should only count running and finished runs.
+
 ## Installation
 
 If you are looking for a more detailed guide, head over to [our docs](https://docs.enlyze.com/platform/power-bi/installation) (German only).

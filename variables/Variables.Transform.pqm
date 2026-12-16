@@ -27,16 +27,7 @@ let
             expandedDetails = Table.ExpandRecordColumn(
                 expandedTable,
                 "details",
-                {"data_source", "origin_identifier", "origin_name", "origin_comment", "state", "dependencies", "description"},
-                {
-                    "data_source",
-                    "origin_identifier",
-                    "origin_name",
-                    "origin_comment",
-                    "capturing_state",
-                    "dependencies",
-                    "description"
-                }
+                {"data_source", "origin_identifier", "origin_name", "origin_comment", "dependencies", "description"}
             ),
             withJsonOriginIdentifier = Table.TransformColumns(
                 expandedDetails,

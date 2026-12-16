@@ -21,7 +21,6 @@ let
         reason_group = nullable text,
         reason_state = nullable text,
         reason_catalog = nullable text,
-        sliced = logical,
         sliced_from = nullable text
     ]
 in

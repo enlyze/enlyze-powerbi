@@ -32,7 +32,6 @@ let
                     "reason",
                     "start",
                     "end",
-                    "sliced",
                     "sliced_from"
                 }
             ),
