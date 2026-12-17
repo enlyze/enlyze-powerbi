@@ -38,7 +38,7 @@ let
         max_run_speed_unit = nullable text,
         max_run_speed_start = nullable datetimezone,
         max_run_speed_end = nullable datetimezone
-    ]
+    ],
     ProductionRunAttributesTableSchema = type table [production_run = text, key = text, value = nullable text]
 in
     [
