@@ -25,6 +25,8 @@ let
     TransformQuality = (tbl as table) as table => TransformMetric(tbl, "quality"),
     TransformProductivity = (tbl as table) as table => TransformMetric(tbl, "productivity"),
     TransformProductivityMetrics = (productivityMetrics as list) as table =>
+        // the API returns no metrics for a machine without throughput configuration
+        if List.IsEmpty(productivityMetrics) then #table(TableSchema, {}) else
         let
             productivityMetricsTable = Table.FromList(
                 productivityMetrics, Splitter.SplitByNothing(), null, null, ExtraValues.Error
