@@ -1,0 +1,12 @@
+let
+    DowntimeReasonsTableSchema = type table [
+        uuid = text,
+        name = text,
+        description = nullable text,
+        category = text,
+        group = nullable text,
+        state = text,
+        catalog = nullable text
+    ]
+in
+    DowntimeReasonsTableSchema

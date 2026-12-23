@@ -7,6 +7,13 @@ let
         unit = nullable text,
         data_type = text,
         scaling_factor = nullable number,
+        comment = nullable text,
+        data_source = nullable text,
+        origin_identifier = nullable text,
+        origin_name = nullable text,
+        origin_comment = nullable text,
+        dependencies = nullable text,
+        description = nullable text,
         #"timeseries_data" = any
     ]
 in

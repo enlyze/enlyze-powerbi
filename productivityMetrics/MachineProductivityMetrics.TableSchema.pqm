@@ -5,16 +5,31 @@ let
         machine = text,
         availability_score = nullable number,
         availability_time_loss = nullable number,
+        availability_time_total = nullable number,
+        availability_time_loss_no_order = nullable number,
+        availability_time_loss_during_order = nullable number,
         performance_score = nullable number,
         performance_time_loss = nullable number,
+        performance_time_total = nullable number,
         quality_score = nullable number,
         quality_time_loss = nullable number,
+        quality_time_total = nullable number,
         productivity_score = nullable number,
         productivity_time_loss = nullable number,
+        productivity_time_total = nullable number,
         quantity_scrap_value = nullable number,
         quantity_scrap_unit = nullable text,
         quantity_yield_value = nullable number,
-        quantity_yield_unit = nullable text
+        quantity_yield_unit = nullable text,
+        quantity_total_value = nullable number,
+        quantity_total_unit = nullable text,
+        quantity_no_order_value = nullable number,
+        quantity_no_order_unit = nullable text,
+        quantity_during_order_without_quality_value = nullable number,
+        quantity_during_order_without_quality_unit = nullable text,
+        data_coverage = nullable number,
+        duration_missing_data = nullable number,
+        runs_missing_scrap = nullable number
     ]
 in
     productivityMetricsTableSchema

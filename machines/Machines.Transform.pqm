@@ -20,7 +20,7 @@ let
     Table.ChangeType = loadModule("Table.ChangeType.pqm"),
     TransformMachines = (machines as list) as table =>
         let
-            machinesTable = Table.FromList(machines, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
+            machinesTable = Table.FromList(machines, Splitter.SplitByNothing(), {"Column1"}, null, ExtraValues.Error),
             namedTable = Value.ReplaceMetadata(machinesTable, Value.Metadata(machinesTable) & [Name = "Machines"]),
             expandedTable = Table.ExpandRecordColumn(namedTable, "Column1", {"name", "uuid", "site", "genesis_date"}),
             columnNames = Table.ColumnNames(expandedTable),

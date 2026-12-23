@@ -1,0 +1,31 @@
+let
+    loadModule = (fileName as text) =>
+        let
+            binary = Extension.Contents(fileName), asText = Text.FromBinary(binary)
+        in
+            try
+                Expression.Evaluate(asText, #shared) catch (e) =>
+                    error
+                        [
+                            Reason = "Extension.LoadModule Failure",
+                            Message.Format = "Loading '#{0}' failed - '#{1}': '#{2}'",
+                            Message.Parameters = {fileName, e[Reason], e[Message]},
+                            Detail = [File = fileName, Error = e]
+                        ],
+    TableSchema = loadModule("DowntimeReasons.TableSchema.pqm"),
+    Table.ChangeType = loadModule("Table.ChangeType.pqm"),
+    TransformDowntimeReasons = (downtimeReasons as list) as table =>
+        let
+            downtimeReasonsTable = Table.FromList(
+                downtimeReasons, Splitter.SplitByNothing(), {"Column1"}, null, ExtraValues.Error
+            ),
+            namedTable = Value.ReplaceMetadata(
+                downtimeReasonsTable, Value.Metadata(downtimeReasonsTable) & [Name = "Downtime Reasons"]
+            ),
+            expandedTable = Table.ExpandRecordColumn(
+                namedTable, "Column1", {"uuid", "name", "description", "category", "group", "state", "catalog"}
+            )
+        in
+            Table.ChangeType(expandedTable, TableSchema)
+in
+    [TransformDowntimeReasons = TransformDowntimeReasons]

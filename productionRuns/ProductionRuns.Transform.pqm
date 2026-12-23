@@ -12,19 +12,17 @@ let
                             Message.Parameters = {fileName, e[Reason], e[Message]},
                             Detail = [File = fileName, Error = e]
                         ],
-    TableSchema = loadModule("ProductionRuns.TableSchema.pqm"),
+    TableSchemas = loadModule("ProductionRuns.TableSchema.pqm"),
     Table.ChangeType = loadModule("Table.ChangeType.pqm"),
     TransformProductivity = loadModule("ProductivityMetrics.Transform.pqm")[TransformProductivity],
     TransformAvailability = loadModule("ProductivityMetrics.Transform.pqm")[TransformAvailability],
     TransformPerformance = loadModule("ProductivityMetrics.Transform.pqm")[TransformPerformance],
     TransformQuality = loadModule("ProductivityMetrics.Transform.pqm")[TransformQuality],
-    TransformQuantityScrap = loadModule("Quantities.Transform.pqm")[TransformQuantityScrap],
-    TransformQuantityYield = loadModule("Quantities.Transform.pqm")[TransformQuantityYield],
-    TransformQuantityTotal = loadModule("Quantities.Transform.pqm")[TransformQuantityTotal],
+    TransformQuantities = loadModule("Quantities.Transform.pqm")[TransformQuantities],
     TransformProductionRuns = (productionRuns as list) as table =>
         let
             productionRunsTable = Table.FromList(
-                productionRuns, Splitter.SplitByNothing(), null, null, ExtraValues.Error
+                productionRuns, Splitter.SplitByNothing(), {"Column1"}, null, ExtraValues.Error
             ),
             namedTable = Value.ReplaceMetadata(
                 productionRunsTable, Value.Metadata(productionRunsTable) & [Name = "Production Runs"]
@@ -37,12 +35,19 @@ let
                     "machine",
                     "production_order",
                     "product",
+                    "state",
                     "start",
                     "end",
+                    "planned_start",
+                    "planned_end",
+                    "managed_by",
                     "average_throughput",
                     "quantity_total",
                     "quantity_scrap",
                     "quantity_yield",
+                    "quantity_total_booked",
+                    "quantity_scrap_booked",
+                    "quantity_yield_booked",
                     "availability",
                     "performance",
                     "quality",
@@ -55,11 +60,20 @@ let
             expandedPerformance = TransformPerformance(expandedAvailability),
             expandedQuality = TransformQuality(expandedPerformance),
             expandedProductivity = TransformProductivity(expandedQuality),
-            expandedQuantityScrap = TransformQuantityScrap(expandedProductivity),
-            expandedQuantityYield = TransformQuantityYield(expandedQuantityScrap),
-            expandedQuantityTotal = TransformQuantityTotal(expandedQuantityYield),
+            expandedQuantities = TransformQuantities(
+                expandedProductivity,
+                {
+                    "quantity_scrap",
+                    "quantity_yield",
+                    "quantity_total",
+                    "quantity_scrap_booked",
+                    "quantity_yield_booked",
+                    "quantity_total_booked"
+                }
+            ),
+            expandedManagedBy = Table.ExpandRecordColumn(expandedQuantities, "managed_by", {"type"}, {"managed_by"}),
             expandedDataQuality = Table.ExpandRecordColumn(
-                expandedQuantityTotal, "data_quality", {"data_coverage", "overlap_percentage", "overlap_time"}
+                expandedManagedBy, "data_quality", {"data_coverage", "overlap_percentage", "overlap_time"}
             ),
             expandedMaxRunSpeed = Table.ExpandRecordColumn(
                 expandedDataQuality,
@@ -68,6 +82,33 @@ let
                 {"max_run_speed_value", "max_run_speed_start", "max_run_speed_end", "max_run_speed_unit"}
             )
         in
-            Table.ChangeType(expandedMaxRunSpeed, TableSchema)
+            Table.ChangeType(expandedMaxRunSpeed, TableSchemas[ProductionRunsTableSchema]),
+    TransformProductionRunAttributes = (productionRuns as list) as table =>
+        let
+            rows = List.Combine(
+                List.Transform(
+                    productionRuns,
+                    (run) =>
+                        let
+                            attributes = if run[attributes] = null then [] else run[attributes]
+                        in
+                            List.Transform(
+                                Record.FieldNames(attributes),
+                                (key) =>
+                                    let
+                                        value = Record.Field(attributes, key)
+                                    in
+                                        {run[uuid], key, if value = null then null else Text.From(value, "en-US")}
+                            )
+                )
+            ),
+            attributesTable = #table(TableSchemas[ProductionRunAttributesTableSchema], rows)
+        in
+            Value.ReplaceMetadata(
+                attributesTable, Value.Metadata(attributesTable) & [Name = "Production Run Attributes"]
+            )
 in
-    [TransformProductionRuns = TransformProductionRuns]
+    [
+        TransformProductionRuns = TransformProductionRuns,
+        TransformProductionRunAttributes = TransformProductionRunAttributes
+    ]

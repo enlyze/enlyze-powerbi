@@ -14,12 +14,12 @@ let
                         ],
     TableSchema = loadModule("MachineProductivityMetrics.TableSchema.pqm"),
     Table.ChangeType = loadModule("Table.ChangeType.pqm"),
-    TransformQuantityScrap = loadModule("Quantities.Transform.pqm")[TransformQuantityScrap],
-    TransformQuantityYield = loadModule("Quantities.Transform.pqm")[TransformQuantityYield],
-    TransformMetric = (tbl as table, fieldName as text) as table =>
-        Table.ExpandRecordColumn(
-            tbl, fieldName, {"score", "time_loss"}, {fieldName & "_score", fieldName & "_time_loss"}
-        ),
+    TransformQuantities = loadModule("Quantities.Transform.pqm")[TransformQuantities],
+    TransformMetric = (tbl as table, fieldName as text, optional extraFields as list) as table =>
+        let
+            fields = {"score", "time_loss"} & (if extraFields = null then {} else extraFields)
+        in
+            Table.ExpandRecordColumn(tbl, fieldName, fields, List.Transform(fields, each fieldName & "_" & _)),
     TransformAvailability = (tbl as table) as table => TransformMetric(tbl, "availability"),
     TransformPerformance = (tbl as table) as table => TransformMetric(tbl, "performance"),
     TransformQuality = (tbl as table) as table => TransformMetric(tbl, "quality"),
@@ -46,17 +46,34 @@ let
                     "quality",
                     "productivity",
                     "quantity_scrap",
-                    "quantity_yield"
+                    "quantity_yield",
+                    "quantity_total",
+                    "quantity_no_order",
+                    "quantity_during_order_without_quality",
+                    "data_quality"
                 }
             ),
-            expandedAvailability = TransformAvailability(expandedTable),
-            expandedPerformance = TransformPerformance(expandedAvailability),
-            expandedQuality = TransformQuality(expandedPerformance),
-            expandedProductivity = TransformProductivity(expandedQuality),
-            expandedQuantityScrap = TransformQuantityScrap(expandedProductivity),
-            expandedQuantityYield = TransformQuantityYield(expandedQuantityScrap)
+            expandedAvailability = TransformMetric(
+                expandedTable, "availability", {"time_total", "time_loss_no_order", "time_loss_during_order"}
+            ),
+            expandedPerformance = TransformMetric(expandedAvailability, "performance", {"time_total"}),
+            expandedQuality = TransformMetric(expandedPerformance, "quality", {"time_total"}),
+            expandedProductivity = TransformMetric(expandedQuality, "productivity", {"time_total"}),
+            expandedQuantities = TransformQuantities(
+                expandedProductivity,
+                {
+                    "quantity_scrap",
+                    "quantity_yield",
+                    "quantity_total",
+                    "quantity_no_order",
+                    "quantity_during_order_without_quality"
+                }
+            ),
+            expandedDataQuality = Table.ExpandRecordColumn(
+                expandedQuantities, "data_quality", {"data_coverage", "duration_missing_data", "runs_missing_scrap"}
+            )
         in
-            Table.ChangeType(expandedQuantityYield, TableSchema)
+            Table.ChangeType(expandedDataQuality, TableSchema)
 in
     [
         TransformProductivityMetrics = TransformProductivityMetrics,

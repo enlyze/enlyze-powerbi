@@ -8,10 +8,18 @@ The ENLYZE Power BI Integration currently supports querying the following resour
 
 - Sites
 - Machines
-- Production Runs
+- Production Runs (planned, running and finished) and their attributes
 - Products
-- Downtimes
+- Downtimes, downtime reasons and downtime catalogs
 - Productivity Metrics for machines
+- Variables and their timeseries
+- SPARKs and their data sources
+
+### Changes affecting existing reports in 0.4.0
+
+- Production Runs includes planned runs. They have no `start` and no quantities yet, so filter on `state` if a report should only count running and finished runs.
+- Sites has no `address` column anymore, since the API no longer returns it. Remove it from reports that reference it.
+- Products `name` can be empty, as the API returns it.
 
 ## Installation
 
