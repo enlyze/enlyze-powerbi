@@ -17,7 +17,7 @@ let
     TimeseriesData = loadModule("TimeseriesData.pqm"),
     TransformDowntimes = (downtimes as list) as table =>
         let
-            downtimesTable = Table.FromList(downtimes, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
+            downtimesTable = Table.FromList(downtimes, Splitter.SplitByNothing(), {"Column1"}, null, ExtraValues.Error),
             namedTable = Value.ReplaceMetadata(downtimesTable, Value.Metadata(downtimesTable) & [Name = "Downtimes"]),
             expandedTable = Table.ExpandRecordColumn(
                 namedTable,

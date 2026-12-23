@@ -16,7 +16,7 @@ let
     Table.ChangeType = loadModule("Table.ChangeType.pqm"),
     TransformSparks = (sparks as list) as table =>
         let
-            sparksTable = Table.FromList(sparks, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
+            sparksTable = Table.FromList(sparks, Splitter.SplitByNothing(), {"Column1"}, null, ExtraValues.Error),
             namedTable = Value.ReplaceMetadata(sparksTable, Value.Metadata(sparksTable) & [Name = "SPARKs"]),
             expandedTable = Table.ExpandRecordColumn(
                 namedTable, "Column1", {"uuid", "name", "site", "created_at", "status", "network_interfaces"}

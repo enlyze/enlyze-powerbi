@@ -17,7 +17,7 @@ let
     TransformDowntimeReasons = (downtimeReasons as list) as table =>
         let
             downtimeReasonsTable = Table.FromList(
-                downtimeReasons, Splitter.SplitByNothing(), null, null, ExtraValues.Error
+                downtimeReasons, Splitter.SplitByNothing(), {"Column1"}, null, ExtraValues.Error
             ),
             namedTable = Value.ReplaceMetadata(
                 downtimeReasonsTable, Value.Metadata(downtimeReasonsTable) & [Name = "Downtime Reasons"]

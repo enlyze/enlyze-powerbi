@@ -17,7 +17,7 @@ let
     TransformDowntimeCatalogs = (downtimeCatalogs as list) as table =>
         let
             downtimeCatalogsTable = Table.FromList(
-                downtimeCatalogs, Splitter.SplitByNothing(), null, null, ExtraValues.Error
+                downtimeCatalogs, Splitter.SplitByNothing(), {"Column1"}, null, ExtraValues.Error
             ),
             namedTable = Value.ReplaceMetadata(
                 downtimeCatalogsTable, Value.Metadata(downtimeCatalogsTable) & [Name = "Downtime Catalogs"]

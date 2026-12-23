@@ -16,7 +16,7 @@ let
     Table.ChangeType = loadModule("Table.ChangeType.pqm"),
     TransformSites = (sites as list) as table =>
         let
-            sitesTable = Table.FromList(sites, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
+            sitesTable = Table.FromList(sites, Splitter.SplitByNothing(), {"Column1"}, null, ExtraValues.Error),
             namedTable = Value.ReplaceMetadata(sitesTable, Value.Metadata(sitesTable) & [Name = "Sites"]),
             expandedTable = Table.ExpandRecordColumn(namedTable, "Column1", {"uuid", "name"})
         in

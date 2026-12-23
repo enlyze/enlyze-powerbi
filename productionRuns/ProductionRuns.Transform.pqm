@@ -22,7 +22,7 @@ let
     TransformProductionRuns = (productionRuns as list) as table =>
         let
             productionRunsTable = Table.FromList(
-                productionRuns, Splitter.SplitByNothing(), null, null, ExtraValues.Error
+                productionRuns, Splitter.SplitByNothing(), {"Column1"}, null, ExtraValues.Error
             ),
             namedTable = Value.ReplaceMetadata(
                 productionRunsTable, Value.Metadata(productionRunsTable) & [Name = "Production Runs"]

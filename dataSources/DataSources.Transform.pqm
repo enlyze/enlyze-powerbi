@@ -16,7 +16,9 @@ let
     Table.ChangeType = loadModule("Table.ChangeType.pqm"),
     TransformDataSources = (dataSources as list) as table =>
         let
-            dataSourcesTable = Table.FromList(dataSources, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
+            dataSourcesTable = Table.FromList(
+                dataSources, Splitter.SplitByNothing(), {"Column1"}, null, ExtraValues.Error
+            ),
             namedTable = Value.ReplaceMetadata(
                 dataSourcesTable, Value.Metadata(dataSourcesTable) & [Name = "Data Sources"]
             ),

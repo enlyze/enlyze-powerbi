@@ -18,16 +18,24 @@ let
     TimeseriesSingleVariableType = loadModule("TimeseriesData.FunctionTypes.pqm")[TimeseriesSingleVariableType],
     TransformVariables = (variables as list) as table =>
         let
-            variablesTable = Table.FromList(variables, Splitter.SplitByNothing(), null, null, ExtraValues.Error),
+            variablesTable = Table.FromList(variables, Splitter.SplitByNothing(), {"Column1"}, null, ExtraValues.Error),
             expandedTable = Table.ExpandRecordColumn(
                 variablesTable,
                 "Column1",
-                {"uuid", "display_name", "machine", "unit", "type", "data_type", "scaling_factor", "comment", "details"}
+                {"uuid", "display_name", "machine", "unit", "data_type", "scaling_factor", "comment", "details"}
             ),
             expandedDetails = Table.ExpandRecordColumn(
                 expandedTable,
                 "details",
-                {"data_source", "origin_identifier", "origin_name", "origin_comment", "dependencies", "description"}
+                {
+                    "type",
+                    "data_source",
+                    "origin_identifier",
+                    "origin_name",
+                    "origin_comment",
+                    "dependencies",
+                    "description"
+                }
             ),
             withJsonOriginIdentifier = Table.TransformColumns(
                 expandedDetails,
